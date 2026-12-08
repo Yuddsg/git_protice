@@ -1,12 +1,19 @@
-import pymysql
 import os
+from pathlib import Path
+
+import pymysql
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env", override=False)
 
 
 def get_connection():
     return pymysql.connect(
-        host="localhost",      # MySQL 主机地址
-        user="root",      # MySQL 用户名
-        password=os.environ["MYSQL_PASSWORD"],  # 先从环境变量读取
-        database="expense_tracker",
+        host=os.environ["MYSQL_HOST"],
+        port=int(os.environ["3306"]),
+        user=os.environ["MYSQL_USER"],
+        password=os.environ["MYSQL_PASSWORD"],
+        database=os.environ["MYSQL_DATABASE"],
         cursorclass=pymysql.cursors.DictCursor,
     )
