@@ -41,3 +41,15 @@ export async function deleteExpense(id:number):Promise<void>{
     throw new Error(`删除账单失败(HTTP ${response.status})`);
   }
 }
+
+/* 更新账单 */
+export async function updateExpense(id:number,input:CreateExpenseInput):Promise<void>{
+  const response =await fetch(`/api/expense/${id}`,{
+    method: 'PUT',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify(input)
+  });
+  if(!response.ok){
+    throw new Error(`更新账单失败(HTTP ${response.status})`);
+  }
+}

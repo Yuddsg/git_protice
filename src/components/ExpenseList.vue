@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref} from 'vue'
-import { getExpenses, expenses, errorMessage ,createExpense, deleteExpense} from '../api/expense.ts'
+import { getExpenses, expenses, errorMessage ,createExpense, deleteExpense,updateExpense} from '../api/expense.ts'
 
 const description = ref('')
 const amount = ref('')
@@ -8,7 +8,11 @@ const expenseDate = ref('')
 const submitError = ref('')
 const submitting = ref(false)
 const showExpenses = ref(false)
-const deleteId=ref<number>(0)
+const updateId = ref<number | ''>('')
+const updateDescription = ref('')
+const updateAmount = ref('')
+const updateExpenseDate = ref('')
+const deleteId = ref<number | ''>('')
 
 const emit = defineEmits<{
   (event: 'expense-created'): void
@@ -37,15 +41,40 @@ async function handleRefresh() {
   await getExpenses()
 }
 
-async function handleDelete(id:number){
+async function handleDelete(){
   submitting.value = true
   submitError.value = ''
   try{
+    const id = deleteId.value
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('请输入有效的账单 ID')
+    }
     await deleteExpense(id)
   }catch(error){
     submitError.value = error instanceof Error ? error.message : '删除账单失败'
   } finally{
     submitting.value = false
+  }
+}
+
+async function handleUpdate(){
+  submitting.value=true
+  submitError.value=''
+  try{
+    const id = updateId.value
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      throw new Error('请输入有效的账单 ID')
+    }
+    await updateExpense(id, {
+      description: updateDescription.value,
+      amount: updateAmount.value,
+      expense_date: updateExpenseDate.value
+    })
+  }catch(error){
+    submitError.value=error instanceof Error ? error.message : '失败'
+  }finally
+  {
+    submitting.value=false
   }
 }
 
@@ -58,6 +87,17 @@ async function handleDelete(id:number){
 <main>
     <p v-if="submitError">{{ submitError }}</p>
     <p v-else-if="submitting">成功</p>
+<!-- 更新账单 -->
+ <div>
+  <h2>更新账单</h2>
+  <form @submit.prevent="handleUpdate">
+    <label>ID<input v-model="updateId" type="number" min="1" required></label>
+     <label>描述<input v-model="updateDescription"  required/></label>
+    <label>金额<input v-model="updateAmount"  required/></label>
+    <label>日期<input v-model="updateExpenseDate" required/></label>
+    <button type="submit" :disabled="submitting">提交</button>
+  </form>
+ </div>
 <!-- 创造账单 -->
 <div class="create-expense">
   <h2>创建账单</h2>
@@ -71,8 +111,8 @@ async function handleDelete(id:number){
 <div>
 <!-- 删除账单 -->
 <h2>删除账单</h2>
-  <form @submit.prevent="handleDelete(deleteId)">
-    <label>账单ID<input v-model="deleteId" type="number" required/></label>
+  <form @submit.prevent="handleDelete">
+    <label>账单ID<input v-model="deleteId" type="number" min="1" required/></label>
     <button type="submit" :disabled="submitting">删除</button>
   </form>
 </div>
