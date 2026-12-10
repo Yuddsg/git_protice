@@ -44,4 +44,19 @@ async def delete_expense(id: int):
             connection.commit()
             return {"message":"删除完成"}
 
-
+@app.put("/expense/{id}")
+async def update_enpense(id:int, item: Item):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+            SELECT * FROM expenses WHERE id = %s """,(id,))
+            if cursor.fetchone is None:
+                raise HTTPException(status_code=404, detail="不存在")
+            cursor.execute(
+                """
+                UPDATE expenses 
+                SET description = %s, amount = %s, expense_date = %s 
+                    WHERE id = %s
+                """,(item.description,item.amount,item.expense_date,id))
+            connection.commit()
+            return {"message":"更新完成"}
