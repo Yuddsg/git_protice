@@ -31,3 +31,13 @@ export async function createExpense(input: CreateExpenseInput) : Promise<void> {
       throw new Error(`创建账单失败(HTTP ${response.status})`);
     }
 }
+
+/* 删除账单 */
+export async function deleteExpense(id:number):Promise<void>{
+  const response = await fetch(`/api/expense/${id}`,{
+    method: 'DELETE'
+  });
+  if(!response.ok){
+    throw new Error(`删除账单失败(HTTP ${response.status})`);
+  }
+}
