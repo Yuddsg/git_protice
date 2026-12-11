@@ -45,7 +45,7 @@ async def delete_expense(id: int):
             return {"message":"删除完成"}
 
 @app.put("/expense/{id}")
-async def update_enpense(id:int, item: Item):
+async def update_expense(id:int, item: Item):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
