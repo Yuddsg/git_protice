@@ -8,4 +8,4 @@ export  interface Expense {
 
 export type CreateExpenseInput = Omit<Expense, 'id'|'amount'> & {
   amount:string;
-};
+}

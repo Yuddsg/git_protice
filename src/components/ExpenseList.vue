@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref} from 'vue'
 import { getExpenses, expenses, errorMessage ,createExpense, deleteExpense,updateExpense} from '../api/expense.ts'
+import type { Expense} from '../types/expense.ts';
 
 const description = ref('')
 const amount = ref('')
@@ -13,6 +14,7 @@ const updateDescription = ref('')
 const updateAmount = ref('')
 const updateExpenseDate = ref('')
 const deleteId = ref<number | ''>('')
+const editExpense=ref<boolean>(false)
 
 const emit = defineEmits<{
   (event: 'expense-created'): void
@@ -56,6 +58,14 @@ async function handleDelete(){
     submitting.value = false
   }
 }
+/* 编辑 */
+function handleEdit(edit:Expense){
+  editExpense.value=true
+  updateDescription.value=edit.description
+  updateAmount.value=edit.amount.toFixed(2)
+  updateExpenseDate.value=edit.expense_date
+  updateId.value=edit.id
+}
 
 async function handleUpdate(){
   submitting.value=true
@@ -75,7 +85,19 @@ async function handleUpdate(){
   }finally
   {
     submitting.value=false
+    editExpense.value=false
   }
+}
+
+function handleClear(){
+ editExpense.value=false
+ submitting.value = false
+ showExpenses.value = false
+ updateId.value = ('')
+ updateDescription.value = ('')
+ updateAmount.value = ('')
+ updateExpenseDate.value = ('')
+ deleteId.value = ('')
 }
 
 </script>
@@ -85,18 +107,23 @@ async function handleUpdate(){
 
 <template>
 <main>
+  <p>editExpense = {{ editExpense }}{{ submitting }}</p>
     <p v-if="submitError">{{ submitError }}</p>
     <p v-else-if="submitting">成功</p>
 <!-- 更新账单 -->
  <div>
   <h2>更新账单</h2>
   <form @submit.prevent="handleUpdate">
-    <label>ID<input v-model="updateId" type="number" min="1" required></label>
+    <label>ID<input v-model="updateId" type="number" min="1"  :readonly="editExpense" required></label>
      <label>描述<input v-model="updateDescription"  required/></label>
     <label>金额<input v-model="updateAmount"  required/></label>
     <label>日期<input v-model="updateExpenseDate" required/></label>
-    <button type="submit" :disabled="submitting">提交</button>
+    <button  :disabled="submitting">提交</button>
+    <button type="reset">reset清空</button>
   </form>
+  <button @click="handleClear">清空</button>
+
+
  </div>
 <!-- 创造账单 -->
 <div class="create-expense">
@@ -125,6 +152,7 @@ async function handleUpdate(){
 <ul v-else>
   <li v-for="t in expenses" :key="t.id">
     {{ t.description }} - {{ t.amount.toFixed(2) }} 
+    <button type="button"   @click="handleEdit(t)" >编辑</button>
   </li>
 </ul>
   </div>
