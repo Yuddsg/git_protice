@@ -7,3 +7,7 @@ class Item(BaseModel):
     amount: Decimal
     expense_date: date
 
+class Date(BaseModel):
+    starter: date|None= None
+    expense_date: date|None= None
+    endian: date

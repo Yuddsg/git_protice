@@ -3,23 +3,33 @@ from fastapi import HTTPException
 
 
 from app.database import get_connection
-from app.schemas import Item
-
+from app.schemas import Item,Date
+from datetime import date
 app = FastAPI()
 
 @app.get("/")
 async def root():
     return "你好呀！"
 
+@app.post("/expense/search")
+async def search_expense(query:Date ):
+    return get_expense(
+        start_date=query.starter,
+        end_date=query.endian,
+    )
+
+
 @app.get("/expense")
-def get_expense():
+def get_expense(start_date:date|None=None,end_date:date|None=None):
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute("""
-            SELECT * 
-            FROM expenses
-            ORDER BY id 
-            """)
+            sql="""SELECT * FROM expenses WHERE 1=1"""
+            if start_date is not None :
+                sql+="AND expense_date >= %s"
+            if end_date is not None :
+                sql+="AND expense_date <= %s"
+            sql+="ORDER BY id "
+            cursor.execute(sql,(start_date,end_date))
             return cursor.fetchall()
 
 @app.post("/expense")
@@ -60,3 +70,5 @@ async def update_expense(id:int, item: Item):
                 """,(item.description,item.amount,item.expense_date,id))
             connection.commit()
             return {"message":"更新完成"}
+
+
