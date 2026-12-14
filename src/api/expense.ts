@@ -1,5 +1,6 @@
 import { ref } from 'vue'
-import type { Expense,CreateExpenseInput } from '../types/expense.ts'
+import type { Expense,CreateExpenseInput,DateInput } from '../types/expense.ts'
+
 
 
 
@@ -7,9 +8,13 @@ export const expenses = ref<Expense[]>([]);
 export const errorMessage = ref();
 
 /* 读取账单数据 */
-export async function getExpenses() {
+export async function getExpenses(input:DateInput) {
   try {
-    const response = await fetch('/api/expense');
+    const response = await fetch('/api/expense/search',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify(input)
+    });
     if (!response.ok) {
       throw new Error(`查询失败(HTTP ${response.status})`);
     }

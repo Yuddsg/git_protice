@@ -15,6 +15,8 @@ const updateAmount = ref('')
 const updateExpenseDate = ref('')
 const deleteId = ref<number | ''>('')
 const editExpense=ref<boolean>(false)
+const startDate=ref('')
+const endDate=ref('')
 
 const emit = defineEmits<{
   (event: 'expense-created'): void
@@ -40,7 +42,10 @@ async function handleSubmit(){
 
 async function handleRefresh() {
   showExpenses.value = true
-  await getExpenses()
+  await getExpenses({
+    start_date:startDate.value,
+    end_date:endDate.value
+  })
 }
 
 async function handleDelete(){
@@ -145,7 +150,11 @@ function handleClear(){
 </div>
 <!-- 全部账单 -->
 <h1>账单列表</h1>
+<form @sumbit.prevent="handleRefresh">
+<label>开始时间<input v-model="startDate" ></label>
+<label>结束时间<input v-model="endDate" ></label>
  <botton @click=handleRefresh>{{ showExpenses ? '更新账单' : '显示账单' }}</botton>
+</form>
   <div class="container"  v-if="showExpenses">
 <p v-if="errorMessage">{{ errorMessage }}</p>
 <p v-else-if="expenses.length === 0">没有账单</p>
