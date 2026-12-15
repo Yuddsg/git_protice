@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { Expense,CreateExpenseInput,DateInput } from '../types/expense.ts'
+import type { Expense,CreateExpenseInput,DateInput,ExpenseSearchResult,ExpenseUser } from '../types/expense.ts'
 
 
 
@@ -8,21 +8,17 @@ export const expenses = ref<Expense[]>([]);
 export const errorMessage = ref();
 
 /* 读取账单数据 */
-export async function getExpenses(input:DateInput) {
-  try {
+export async function getExpenses(input:DateInput):Promise<ExpenseSearchResult> {
     const response = await fetch('/api/expense/search',{
       method:'POST',
       headers:{'content-type':'application/json'},
       body:JSON.stringify(input)
+      
     });
     if (!response.ok) {
       throw new Error(`查询失败(HTTP ${response.status})`);
     }
-    const data = await response.json();
-    expenses.value = data;
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : '读取账单失败'
-  }
+  return await response.json()
 }
 
 /* 写入账单数据 */
@@ -57,4 +53,16 @@ export async function updateExpense(id:number,input:CreateExpenseInput):Promise<
   if(!response.ok){
     throw new Error(`更新账单失败(HTTP ${response.status})`);
   }
+}
+
+/* 创建用户 */
+export async function creatExpenseUser(input:ExpenseUser){
+  const response= await fetch('/api/expense/user',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify(input)
+  });
+    if(!response.ok){
+       throw new Error(`创建失败(HTTP ${response.status})`);
+    }
 }

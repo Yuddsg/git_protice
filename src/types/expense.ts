@@ -5,12 +5,25 @@ export  interface Expense {
   expense_date: string;
 }
 
+export interface ExpenseSummary{
+  expense_count: number;
+  total_amount:number;
+}
 
 export type CreateExpenseInput = Omit<Expense, 'id'|'amount'> & {
   amount:string;
 }
 
 export interface DateInput{
-  start_date?: string | null
-  end_date?: string | null
+  starter?: string | null
+  endian?: string | null
 }
+
+export interface ExpenseSearchResult{
+  expenses:Expense[]
+  summary:ExpenseSummary}
+
+  export interface ExpenseUser{
+    username:string
+    password:string
+  }

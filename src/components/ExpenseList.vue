@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref} from 'vue'
-import { getExpenses, expenses, errorMessage ,createExpense, deleteExpense,updateExpense} from '../api/expense.ts'
-import type { Expense} from '../types/expense.ts';
+import { getExpenses, errorMessage ,createExpense,
+   deleteExpense,updateExpense,creatExpenseUser} from '../api/expense.ts'
+import type { Expense,ExpenseSearchResult,ExpenseUser} from '../types/expense.ts';
 
 const description = ref('')
 const amount = ref('')
@@ -15,12 +16,30 @@ const updateAmount = ref('')
 const updateExpenseDate = ref('')
 const deleteId = ref<number | ''>('')
 const editExpense=ref<boolean>(false)
-const startDate=ref('')
-const endDate=ref('')
+const startDate=ref(null)
+const endDate=ref(null)
+const searchresult=ref<ExpenseSearchResult|null>(null)
+const inputUsername=ref<string>('')
+const inputPassword=ref<string>('')
+
+
 
 const emit = defineEmits<{
   (event: 'expense-created'): void
 }>()
+
+async function handleCreatUser(){
+  try{
+    await creatExpenseUser({
+      username:inputUsername.value,
+      password:inputPassword.value
+    })
+  }catch(error){
+    errorMessage.value = error instanceof Error ? error.message : '失败'
+  }
+}
+
+
 
 async function handleSubmit(){
     submitting.value = true
@@ -42,10 +61,14 @@ async function handleSubmit(){
 
 async function handleRefresh() {
   showExpenses.value = true
-  await getExpenses({
-    start_date:startDate.value,
-    end_date:endDate.value
+  try
+  {searchresult.value=await getExpenses({
+    starter:startDate.value,
+    endian:endDate.value
   })
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '读取账单失败'
+  }
 }
 
 async function handleDelete(){
@@ -112,9 +135,9 @@ function handleClear(){
 
 <template>
 <main>
-  <p>editExpense = {{ editExpense }}{{ submitting }}</p>
     <p v-if="submitError">{{ submitError }}</p>
     <p v-else-if="submitting">成功</p>
+
 <!-- 更新账单 -->
  <div>
   <h2>更新账单</h2>
@@ -130,6 +153,7 @@ function handleClear(){
 
 
  </div>
+
 <!-- 创造账单 -->
 <div class="create-expense">
   <h2>创建账单</h2>
@@ -140,6 +164,7 @@ function handleClear(){
     <button type="submit" :disabled="submitting">提交</button>
   </form>
 </div>
+
 <div>
 <!-- 删除账单 -->
 <h2>删除账单</h2>
@@ -148,22 +173,34 @@ function handleClear(){
     <button type="submit" :disabled="submitting">删除</button>
   </form>
 </div>
+
 <!-- 全部账单 -->
 <h1>账单列表</h1>
-<form @sumbit.prevent="handleRefresh">
+<form @submit.prevent="handleRefresh">
 <label>开始时间<input v-model="startDate" ></label>
 <label>结束时间<input v-model="endDate" ></label>
- <botton @click=handleRefresh>{{ showExpenses ? '更新账单' : '显示账单' }}</botton>
+ <button >{{ showExpenses ? '更新账单' : '显示账单' }}</button>
 </form>
+
   <div class="container"  v-if="showExpenses">
 <p v-if="errorMessage">{{ errorMessage }}</p>
-<p v-else-if="expenses.length === 0">没有账单</p>
+<p v-else-if="searchresult?.expenses.length === 0">没有账单</p>
 <ul v-else>
-  <li v-for="t in expenses" :key="t.id">
+  <li v-for="t in searchresult?.expenses" :key="t.id">
     {{ t.description }} - {{ t.amount.toFixed(2) }} 
     <button type="button"   @click="handleEdit(t)" >编辑</button>
   </li>
 </ul>
+ <p>{{ searchresult?.summary.expense_count }} - {{ searchresult?.summary.total_amount.toFixed(2) }} </p>
+
   </div>
+<!-- 创建用户 -->
+<form @submit.prevent="handleCreatUser">
+  <p>注册用户</p>
+<label>账户：<input v-model="inputUsername" required></label>
+<label>密码：<input v-model="inputPassword" required></label>
+<button>提交</button>
+</form>
+
 </main>
 </template>
