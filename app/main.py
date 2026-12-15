@@ -3,7 +3,7 @@ from fastapi import HTTPException
 
 
 from app.database import get_connection
-from app.schemas import Item,Date
+from app.schemas import Item,Date,User
 from datetime import date
 app = FastAPI()
 
@@ -21,16 +21,32 @@ async def search_expense(query:Date ):
 
 @app.get("/expense")
 def get_expense(start_date:date|None=None,end_date:date|None=None):
+    param=[]
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            sql="""SELECT * FROM expenses WHERE 1=1"""
+            sql="""SELECT * FROM expenses 
+            WHERE 1=1"""
+            sql2="""SELECT COUNT(*) AS expense_count,
+            COALESCE(SUM(amount), 0) AS total_amount
+            FROM expenses 
+            WHERE 1=1"""
             if start_date is not None :
-                sql+="AND expense_date >= %s"
+                sql+=" AND expense_date >= %s"
+                sql2 += " AND expense_date >= %s"
+                param.append(start_date)
             if end_date is not None :
-                sql+="AND expense_date <= %s"
-            sql+="ORDER BY id "
-            cursor.execute(sql,(start_date,end_date))
-            return cursor.fetchall()
+                sql+=" AND expense_date <= %s"
+                sql2 += " AND expense_date <= %s"
+                param.append(end_date)
+            sql+=" ORDER BY id "
+            cursor.execute(sql,tuple(param))
+            read=cursor.fetchall()
+            cursor.execute(sql2, tuple(param))
+            summy=cursor.fetchone()
+            return {
+                "expenses":read,
+                "summary":summy
+            }
 
 @app.post("/expense")
 async def create_expense(item: Item):
@@ -71,4 +87,14 @@ async def update_expense(id:int, item: Item):
             connection.commit()
             return {"message":"更新完成"}
 
+@app.post("/expense/user")
+async def create_user(user:User):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+            INSERT INTO users(username,password_hash) 
+            VALUES(%s,%s)
+            """,(user.username,user.password))
+            connection.commit()
+            return {"message":"用户创建成功"}
 

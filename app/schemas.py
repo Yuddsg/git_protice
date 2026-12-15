@@ -9,5 +9,8 @@ class Item(BaseModel):
 
 class Date(BaseModel):
     starter: date|None= None
-    expense_date: date|None= None
-    endian: date
+    endian: date|None=None
+
+class User(BaseModel):
+    username:str
+    password:str
