@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import type { Expense,CreateExpenseInput,DateInput,ExpenseSearchResult,ExpenseUser } from '../types/expense.ts'
+import type { Expense,CreateExpenseInput,DateInput,ExpenseSearchResult,ExpenseUser,ExpenseLogin} from '../types/expense.ts'
 
 
 
@@ -65,4 +65,19 @@ export async function creatExpenseUser(input:ExpenseUser){
     if(!response.ok){
        throw new Error(`创建失败(HTTP ${response.status})`);
     }
+}
+
+/* 登录 */
+export async function loginExpenseUser(input:ExpenseUser):Promise<ExpenseLogin>{
+  const response=await fetch(
+    '/api/expense/user/login',
+    {method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify(input)
+    }
+  )
+  if(!response.ok){
+    throw new Error(`创建失败(HTTP ${response.status})`)
+  }
+  return  await response.json()
 }

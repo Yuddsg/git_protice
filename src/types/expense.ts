@@ -27,3 +27,8 @@ export interface ExpenseSearchResult{
     username:string
     password:string
   }
+
+  export interface ExpenseLogin{
+    message:string
+    username:string
+  }

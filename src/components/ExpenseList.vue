@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref} from 'vue'
 import { getExpenses, errorMessage ,createExpense,
-   deleteExpense,updateExpense,creatExpenseUser} from '../api/expense.ts'
-import type { Expense,ExpenseSearchResult,ExpenseUser} from '../types/expense.ts';
+   deleteExpense,updateExpense,creatExpenseUser,loginExpenseUser} from '../api/expense.ts'
+import type { Expense,ExpenseSearchResult} from '../types/expense.ts';
 
 const description = ref('')
 const amount = ref('')
@@ -21,6 +21,10 @@ const endDate=ref(null)
 const searchresult=ref<ExpenseSearchResult|null>(null)
 const inputUsername=ref<string>('')
 const inputPassword=ref<string>('')
+const loginUsername=ref<string>('')
+const loginPassword=ref<string>('')
+const loginmessage=ref<string>('')
+const loginusername=ref<string>('')
 
 
 
@@ -34,6 +38,19 @@ async function handleCreatUser(){
       username:inputUsername.value,
       password:inputPassword.value
     })
+  }catch(error){
+    errorMessage.value = error instanceof Error ? error.message : '失败'
+  }
+}
+
+async function handleLogin(){
+  try{
+    const loginReason =  await loginExpenseUser({
+      username:loginUsername.value,
+      password:loginPassword.value
+    })
+    loginmessage.value=loginReason.message
+    loginusername.value=loginReason.username
   }catch(error){
     errorMessage.value = error instanceof Error ? error.message : '失败'
   }
@@ -194,6 +211,10 @@ function handleClear(){
  <p>{{ searchresult?.summary.expense_count }} - {{ searchresult?.summary.total_amount.toFixed(2) }} </p>
 
   </div>
+
+
+
+
 <!-- 创建用户 -->
 <form @submit.prevent="handleCreatUser">
   <p>注册用户</p>
@@ -202,5 +223,16 @@ function handleClear(){
 <button>提交</button>
 </form>
 
+
+<p>当前用户：{{ loginusername }}</p>
+
+<!-- 登录用户 -->
+ <form @submit.prevent="handleLogin">
+  <p>登录用户</p>
+<label>账户：<input v-model="loginUsername" required></label>
+<label>密码：<input v-model="loginPassword" required></label>
+<button>提交</button>
+</form>
+<p>{{ loginmessage }}</p>
 </main>
 </template>
