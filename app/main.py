@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi import HTTPException
 
-
+from app.security import hash_password,verify_password
 from app.database import get_connection
 from app.schemas import Item,Date,User
 from datetime import date
@@ -89,12 +89,35 @@ async def update_expense(id:int, item: Item):
 
 @app.post("/expense/user")
 async def create_user(user:User):
+    hashed_password = hash_password(user.password)
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
             INSERT INTO users(username,password_hash) 
             VALUES(%s,%s)
-            """,(user.username,user.password))
+            """,(user.username,hashed_password))
             connection.commit()
             return {"message":"用户创建成功"}
 
+
+@app.post("/expense/user/login")
+async def login_user(user:User):
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+            SELECT password_hash FROM users WHERE username = %s
+            """,(user.username,))
+            result=cursor.fetchone()
+            if result is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail="用户名或密码错误"
+                )
+            hashed_password = result["password_hash"]
+            if not verify_password(user.password, hashed_password):
+                raise HTTPException(
+                    status_code=401,
+                    detail="用户名或密码错误"
+                )
+            return {"message":"登录成功",
+                    "username":user.username}
