@@ -34,8 +34,8 @@ export async function createExpense(input: CreateExpenseInput) : Promise<void> {
 }
 
 /* 删除账单 */
-export async function deleteExpense(id:number):Promise<void>{
-  const response = await fetch(`/api/expense/${id}`,{
+export async function deleteExpense(id:number,use_id:number):Promise<void>{
+  const response = await fetch(`/api/expense/${id}?use_id=${use_id}`,{
     method: 'DELETE'
   });
   if(!response.ok){

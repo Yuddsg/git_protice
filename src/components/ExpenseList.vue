@@ -25,6 +25,7 @@ const loginUsername=ref<string>('')
 const loginPassword=ref<string>('')
 const loginmessage=ref<string>('')
 const loginusername=ref<string>('')
+const loginuse_id=ref<number>(0)
 
 
 
@@ -51,6 +52,7 @@ async function handleLogin(){
     })
     loginmessage.value=loginReason.message
     loginusername.value=loginReason.username
+    loginuse_id.value=loginReason.use_id
   }catch(error){
     errorMessage.value = error instanceof Error ? error.message : '失败'
   }
@@ -65,7 +67,8 @@ async function handleSubmit(){
         await createExpense({
             description: description.value,
             amount: amount.value,
-            expense_date: expenseDate.value
+            expense_date: expenseDate.value,
+            use_id:loginuse_id.value
         })
 
         emit('expense-created')
@@ -81,7 +84,8 @@ async function handleRefresh() {
   try
   {searchresult.value=await getExpenses({
     starter:startDate.value,
-    endian:endDate.value
+    endian:endDate.value,
+    use_id:loginuse_id.value
   })
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '读取账单失败'
@@ -96,7 +100,7 @@ async function handleDelete(){
     if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
       throw new Error('请输入有效的账单 ID')
     }
-    await deleteExpense(id)
+    await deleteExpense(id,loginuse_id.value)
   }catch(error){
     submitError.value = error instanceof Error ? error.message : '删除账单失败'
   } finally{
@@ -110,6 +114,7 @@ function handleEdit(edit:Expense){
   updateAmount.value=edit.amount.toFixed(2)
   updateExpenseDate.value=edit.expense_date
   updateId.value=edit.id
+
 }
 
 async function handleUpdate(){
@@ -123,7 +128,8 @@ async function handleUpdate(){
     await updateExpense(id, {
       description: updateDescription.value,
       amount: updateAmount.value,
-      expense_date: updateExpenseDate.value
+      expense_date: updateExpenseDate.value,
+      use_id:loginuse_id.value
     })
   }catch(error){
     submitError.value=error instanceof Error ? error.message : '失败'
