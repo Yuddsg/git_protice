@@ -7,6 +7,7 @@ from app.schemas import Item,Date,User
 from datetime import date
 app = FastAPI()
 
+
 @app.get("/")
 async def root():
     return "你好呀！"
@@ -18,18 +19,19 @@ async def search_expense(query:Date ):
         end_date=query.endian,
     )
 
-
+# 已改
 @app.get("/expense")
-def get_expense(start_date:date|None=None,end_date:date|None=None):
+def get_expense(start_date:date|None=None,end_date:date|None=None,use_id:int=None):
     param=[]
     with get_connection() as connection:
         with connection.cursor() as cursor:
             sql="""SELECT * FROM expenses 
-            WHERE 1=1"""
+            WHERE use_id=%s"""
             sql2="""SELECT COUNT(*) AS expense_count,
             COALESCE(SUM(amount), 0) AS total_amount
             FROM expenses 
-            WHERE 1=1"""
+            WHERE use_id=%s"""
+            param.append(use_id)
             if start_date is not None :
                 sql+=" AND expense_date >= %s"
                 sql2 += " AND expense_date >= %s"
@@ -53,18 +55,18 @@ async def create_expense(item: Item):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-            INSERT INTO expenses( description, amount, expense_date) 
-                VALUES( %s, %s, %s) 
-            """,(item.description,item.amount,item.expense_date))
+            INSERT INTO expenses( description, amount, expense_date,user_id) 
+                VALUES( %s, %s, %s,%s) 
+            """,(item.description,item.amount,item.expense_date,item.use_id))
             connection.commit()
             return { "message": "账单已创建"}
 
 @app.delete("/expense/{id}")
-async def delete_expense(id: int):
+async def delete_expense(id: int,use_id:int=None):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-            DELETE FROM expenses WHERE id = %s """,(id,))
+            DELETE FROM expenses WHERE id = %s AND user_id=%s""",(id,use_id))
             if cursor.rowcount == 0:
                 raise HTTPException(status_code=404, detail="账单不存在")
             connection.commit()
@@ -75,15 +77,15 @@ async def update_expense(id:int, item: Item):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-            SELECT * FROM expenses WHERE id = %s """,(id,))
+            SELECT * FROM expenses WHERE id = %s AND user_id=%s""",(id,item.use_id))
             if cursor.fetchone is None:
                 raise HTTPException(status_code=404, detail="不存在")
             cursor.execute(
                 """
                 UPDATE expenses 
-                SET description = %s, amount = %s, expense_date = %s 
+                SET description = %s, amount = %s, expense_date = %s ,user_id=%s
                     WHERE id = %s
-                """,(item.description,item.amount,item.expense_date,id))
+                """,(item.description,item.amount,item.expense_date,item.use_id,id))
             connection.commit()
             return {"message":"更新完成"}
 
@@ -105,7 +107,7 @@ async def login_user(user:User):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-            SELECT password_hash FROM users WHERE username = %s
+            SELECT password_hash ,use_id FROM users WHERE username = %s
             """,(user.username,))
             result=cursor.fetchone()
             if result is None:
@@ -120,4 +122,5 @@ async def login_user(user:User):
                     detail="用户名或密码错误"
                 )
             return {"message":"登录成功",
-                    "username":user.username}
+                    "username":user.username,
+                    "use_id":result["use_id"]}
