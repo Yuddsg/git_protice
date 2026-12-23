@@ -1,83 +1,78 @@
 import { ref } from 'vue'
 import type { Expense,CreateExpenseInput,DateInput,ExpenseSearchResult,ExpenseUser,ExpenseLogin} from '../types/expense.ts'
 
-
+import {ExpenseLink} from './request.ts'
 
 
 export const expenses = ref<Expense[]>([]);
-export const errorMessage = ref();
+
+
+
+/* 当前用户 */
+export async function getUsername():Promise<{username:string}|null> {
+  const response = await ExpenseLink('/api/expense/user/cookie',"未登录")
+  return response.json()
+}
 
 /* 读取账单数据 */
 export async function getExpenses(input:DateInput):Promise<ExpenseSearchResult> {
-    const response = await fetch('/api/expense/search',{
+    const response =await ExpenseLink('/api/expense/search',"未登录",{
       method:'POST',
       headers:{'content-type':'application/json'},
       body:JSON.stringify(input)
       
-    });
-    if (!response.ok) {
-      throw new Error(`查询失败(HTTP ${response.status})`);
-    }
+    })
   return await response.json()
 }
 
 /* 写入账单数据 */
-export async function createExpense(input: CreateExpenseInput) : Promise<void> {
-    const response = await fetch('/api/expense', {
-      method: 'POST',
-      headers: {'content-type': 'application/json'},
-        body: JSON.stringify(input)
-    });
-    if (!response.ok) {
-      throw new Error(`创建账单失败(HTTP ${response.status})`);
-    }
+export async function createExpense(input: CreateExpenseInput): Promise<void> {
+  await ExpenseLink('/api/expense', '未登录', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
 }
 
 /* 删除账单 */
-export async function deleteExpense(id:number,use_id:number):Promise<void>{
-  const response = await fetch(`/api/expense/${id}?use_id=${use_id}`,{
+export async function deleteExpense(id: number): Promise<void> {
+  await ExpenseLink(`/api/expense/${id}`, '未登录', {
     method: 'DELETE'
-  });
-  if(!response.ok){
-    throw new Error(`删除账单失败(HTTP ${response.status})`);
-  }
+  })
 }
 
 /* 更新账单 */
-export async function updateExpense(id:number,input:CreateExpenseInput):Promise<void>{
-  const response =await fetch(`/api/expense/${id}`,{
+export async function updateExpense(id: number, input: CreateExpenseInput): Promise<void> {
+  await ExpenseLink(`/api/expense/${id}`, '未登录', {
     method: 'PUT',
-    headers:{'content-type':'application/json'},
-    body:JSON.stringify(input)
-  });
-  if(!response.ok){
-    throw new Error(`更新账单失败(HTTP ${response.status})`);
-  }
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
 }
 
 /* 创建用户 */
-export async function creatExpenseUser(input:ExpenseUser){
-  const response= await fetch('/api/expense/user',{
-    method:'POST',
-    headers:{'content-type':'application/json'},
-    body:JSON.stringify(input)
-  });
-    if(!response.ok){
-       throw new Error(`创建失败(HTTP ${response.status})`);
-    }
+export async function creatExpenseUser(input: ExpenseUser) {
+  await ExpenseLink('/api/expense/user', '创建用户失败', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
 }
 
 /* 登录 */
-export async function loginExpenseUser(input:ExpenseUser):Promise<ExpenseLogin>{
-  const response=await fetch(
-    '/api/expense/user/login',
-    {method:'POST',
-    headers:{'content-type':'application/json'},
-    body:JSON.stringify(input)
-    }
-  )
-  if(!response.ok){
-    throw new Error(`创建失败(HTTP ${response.status})`)
-  }
-  return  await response.json()
+export async function loginExpenseUser(input: ExpenseUser): Promise<ExpenseLogin> {
+  const response = await ExpenseLink('/api/expense/user/login', '用户名或密码错误', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  })
+  return response.json()
+}
+
+/* 退出登录 */
+export async function logoutExpenseUser(): Promise<void> {
+  const response = await ExpenseLink('/api/expense/user/logout', '未登录', {
+    method: 'POST'
+  })
+  return response.json()
 }

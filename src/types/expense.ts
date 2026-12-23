@@ -3,7 +3,7 @@ export  interface Expense {
   amount: number;
   description: string;
   expense_date: string;
-  use_id:number;
+  
 }
 
 export interface ExpenseSummary{
@@ -18,10 +18,11 @@ export type CreateExpenseInput = Omit<Expense, 'id'|'amount'> & {
 export interface DateInput{
   starter?: string | null
   endian?: string | null
-  use_id:number
+
 }
 
-export interface ExpenseSearchResult{
+export type ExpenseSearchResult= Omit<Expense, 'amount'> & {
+  amount:string
   expenses:Expense[]
   summary:ExpenseSummary}
 
