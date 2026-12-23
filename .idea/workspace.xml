@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="3362becc-001a-4235-afd5-569e6dca080f" name="更改" comment="链接登录用户">
-      <change afterPath="$PROJECT_DIR$/app/dependencies.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/app/redis_client.py" afterDir="false" />
+    <list default="true" id="3362becc-001a-4235-afd5-569e6dca080f" name="更改" comment="连接Redis">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/schemas.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/schemas.py" afterDir="false" />
@@ -255,7 +253,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797510009245</updated>
     </task>
-    <option name="localTasksCounter" value="17" />
+    <task id="LOCAL-00017" summary="连接Redis">
+      <option name="closed" value="true" />
+      <created>1797747864915</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1797747864915</updated>
+    </task>
+    <option name="localTasksCounter" value="18" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -283,7 +289,8 @@
     <MESSAGE value="user" />
     <MESSAGE value="增加了登录用户" />
     <MESSAGE value="链接登录用户" />
-    <option name="LAST_COMMIT_MESSAGE" value="链接登录用户" />
+    <MESSAGE value="连接Redis" />
+    <option name="LAST_COMMIT_MESSAGE" value="连接Redis" />
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/backend$backend.coverage" NAME="backend 覆盖结果" MODIFIED="1796961824949" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="" />

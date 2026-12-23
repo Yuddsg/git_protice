@@ -1,7 +1,7 @@
 import secrets
 import os
 
-from fastapi import FastAPI,Response,HTTPException,Depends
+from fastapi import FastAPI,Response,HTTPException,Depends,Cookie,Response
 
 from app.dependencies import get_current_userid
 from app.redis_client import redis_client
@@ -17,24 +17,35 @@ async def root():
     return "你好呀！"
 
 # 以下是Redis操作
-@app.get("/expense/user/me")
+@app.get("/expense/user/cookie")
 def get_current_user(use_id: int= Depends(get_current_userid)):
-    return {"use_id": use_id}
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("""
+            SELECT username FROM users WHERE id=%s """,(use_id,))
+            username=cursor.fetchone()
+            if username is None:
+                raise HTTPException(
+                    status_code=401,
+                    detail="用户不存在"
+                )
+            connection.commit()
+    return {"username":username["username"]}
 
 
 
 # 以下是mysql数据库
 @app.post("/expense/search")
-async def search_expense(query:Date):
+async def search_expense(query:Date,use_id:int= Depends(get_current_userid)):
     return get_expense(
         start_date=query.starter,
         end_date=query.endian,
-        use_id=query.use_id
+        use_id=use_id
     )
 
 # 已改
 @app.get("/expense")
-def get_expense(start_date:date|None=None,end_date:date|None=None,use_id:int=None):
+def get_expense(start_date:date|None=None,end_date:date|None=None,use_id: int= Depends(get_current_userid)):
     param=[]
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -64,18 +75,18 @@ def get_expense(start_date:date|None=None,end_date:date|None=None,use_id:int=Non
             }
 
 @app.post("/expense")
-async def create_expense(item: Item):
+async def create_expense(item: Item,use_id: int= Depends(get_current_userid)):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
             INSERT INTO expenses( description, amount, expense_date,use_id) 
                 VALUES( %s, %s, %s,%s) 
-            """,(item.description,item.amount,item.expense_date,item.use_id))
+            """,(item.description,item.amount,item.expense_date,use_id))
             connection.commit()
             return { "message": "账单已创建"}
 
 @app.delete("/expense/{id}")
-async def delete_expense(id: int,use_id:int=None):
+async def delete_expense(id: int,use_id: int= Depends(get_current_userid)):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
@@ -86,19 +97,19 @@ async def delete_expense(id: int,use_id:int=None):
             return {"message":"删除完成"}
 
 @app.put("/expense/{id}")
-async def update_expense(id:int, item: Item):
+async def update_expense(id:int, item: Item,use_id: int= Depends(get_current_userid)):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
-            SELECT * FROM expenses WHERE id = %s AND use_id=%s""",(id,item.use_id))
+            SELECT * FROM expenses WHERE id = %s AND use_id=%s""",(id,use_id))
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="不存在")
             cursor.execute(
                 """
                 UPDATE expenses 
-                SET description = %s, am6ount = %s, expense_date = %s 
+                SET description = %s, amount = %s, expense_date = %s 
                     WHERE id = %s AND use_id = %s
-                """,(item.description,item.amount,item.expense_date,id,item.use_id))
+                """,(item.description,item.amount,item.expense_date,id,use_id))
             connection.commit()
             return {"message":"更新完成"}
 
@@ -116,7 +127,7 @@ async def create_user(user:User):
 
 
 @app.post("/expense/user/login")
-async def login_user(user:User,response: Response):
+async def login_user(user:User,response: Response,session_id:str|None=Cookie(default=None)):
     with get_connection() as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
@@ -136,16 +147,21 @@ async def login_user(user:User,response: Response):
                 )
 
             client=redis_client
-            session_id=secrets.token_urlsafe(32)
+            new_session_id=secrets.token_urlsafe(32)
             expire=int(os.environ["SESSION_EXPIRE_SECONDS"])
-            client.set(
-                f"session:{session_id}",
+            with client.pipeline(transaction=True)as pipe:
+                pipe.set(
+                f"session:{new_session_id}",
                 result["id"],
                 ex=expire
             )
+                if session_id :
+                    pipe.delete(f"session:{session_id}")
+                pipe.execute()
+
             response.set_cookie(
                 key="session_id",
-                value=session_id,
+                value=new_session_id,
                 httponly=True,
                 max_age=expire,
                 samesite="lax",
@@ -155,3 +171,13 @@ async def login_user(user:User,response: Response):
             return {"message":"登录成功",
                     "username":user.username,
                     "use_id":result["id"]}
+
+
+@app.post("/expense/user/logout")
+def logout_user(response:Response,
+                session_id:str|None=Cookie(default=None)):
+    if session_id:
+        redis_client.delete("session_id")
+
+    response.delete_cookie(key="session_id",path="/")
+    return {"message":"退出登录成功"}
